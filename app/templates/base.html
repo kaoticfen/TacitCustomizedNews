@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{% block title %}{% endblock %} · {{ settings.title }}</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+{% block body %}
+<header class="bar">
+  <a class="brand" href="/">{{ settings.title }}</a>
+  <nav aria-label="Main">
+    {% for name, href, label in [("today", "/", "Today"), ("archive", "/archive", "Archive"),
+                                 ("settings", "/settings", "Settings"), ("printers", "/printers", "Printers")] %}
+    <a href="{{ href }}" {% if page == name and (name != "today" or is_today) %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="tools">
+    <select id="theme" aria-label="Theme">
+      {% for t in themes %}<option value="{{ t }}" {% if t == theme %}selected{% endif %}>{{ t | capitalize }}</option>{% endfor %}
+    </select>
+    <form method="post" action="/logout"><button class="quiet">Sign out</button></form>
+  </div>
+</header>
+<main>{% block main %}{% endblock %}</main>
+{% endblock %}
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

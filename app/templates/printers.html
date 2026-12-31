@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Printers{% endblock %}
+{% block main %}
+<h1>Printers</h1>
+{% if problem %}<p class="notice bad" role="alert">{{ problem }}</p>{% endif %}
+{% for p in printers %}
+<article class="row card">
+  <div>
+    <h3>{{ p.name }}{% if p.name == settings.printer %} <span class="tag">Used for the daily brief</span>{% endif %}</h3>
+    <p class="meta">{{ p.uri }} · {{ p.driver_label }}</p>
+    {% if p.status %}<p class="meta">{{ p.status }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    {% if p.name != settings.printer %}<button data-printer="{{ p.name }}" data-do="default">Use this one</button>{% endif %}
+    <button data-printer="{{ p.name }}" data-do="test">Print test page</button>
+    <button class="danger" data-printer="{{ p.name }}" data-do="remove">Remove</button>
+  </div>
+</article>
+{% else %}
+<div class="empty card"><h2>No printers yet</h2><p>Add one below. Reports are still built and saved without a printer.</p></div>
+{% endfor %}
+
+{% if not problem %}
+<form id="add-printer" class="card"><h2>Add a network printer</h2>
+  <div class="grid">
+    <label>Name<input name="name" placeholder="Office_Printer" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="63" title="Letters, digits, - and _" required></label>
+    <label>IP address or hostname<input name="host" placeholder="192.168.1.50" required></label>
+    <label>Driver<select name="driver">{% for id, label in drivers %}<option value="{{ id }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>Connection<select name="protocol">
+      <option value="ipp">IPP (needed for Automatic)</option>
+      <option value="socket">Direct, port 9100 (best for older printers)</option>
+      <option value="lpd">LPD</option></select></label>
+  </div>
+  <details><summary>Port and queue name</summary>
+    <div class="grid">
+      <label>Port<input name="port" type="number" min="1" max="65535" placeholder="Usual port"></label>
+      <label>Queue<input name="queue" placeholder="Usual queue"></label>
+    </div>
+  </details>
+  <p class="meta">Try Automatic first. For an older Brother laser printer, choose your model from the list. Names ending in .local usually do not work inside Docker, so use the IP address.</p>
+  <button class="primary">Add printer</button>
+</form>
+{% endif %}
+{% endblock %}
