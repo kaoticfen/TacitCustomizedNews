@@ -1,0 +1,7 @@
+*
+!app
+!docker
+!pyproject.toml
+!uv.lock
+!entrypoint.sh
+**/__pycache__

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% macro number(name, label, min, max) %}
+<label>{{ label }}<input type="number" name="{{ name }}" min="{{ min }}" max="{{ max }}" value="{{ settings[name] }}" required></label>
+{% endmacro %}
+{% macro check(name, label) %}
+<label class="check"><input type="checkbox" name="{{ name }}" {% if settings[name] %}checked{% endif %}> {{ label }}</label>
+{% endmacro %}
+{% macro feed(f) %}
+<div class="feed item">
+  <label>Name<input data-k="name" value="{{ f.name }}" maxlength="80" required></label>
+  <label>Publisher<input data-k="publisher" value="{{ f.publisher }}" maxlength="80" required></label>
+  <label class="wide">Feed address<input data-k="url" type="url" value="{{ f.url }}" required></label>
+  <label>Weight<input data-k="weight" type="number" min="0" max="5" step="0.1" value="{{ f.weight }}" required></label>
+  <div class="checks">
+    <label class="check"><input data-k="enabled" type="checkbox" {% if f.enabled %}checked{% endif %}> On</label>
+    <label class="check"><input data-k="long_read" type="checkbox" {% if f.long_read %}checked{% endif %}> Long reads</label>
+  </div>
+  <div class="actions"><button type="button" data-test-feed>Test</button><button type="button" class="danger" data-remove>Remove</button></div>
+</div>
+{% endmacro %}
+{% macro topic(t) %}
+<div class="topic item">
+  <label>Topic<input data-k="name" value="{{ t.name }}" maxlength="80" required></label>
+  <label>Weight<input data-k="weight" type="number" min="0" max="5" step="0.1" value="{{ t.weight }}" required></label>
+  <label class="wide">Keywords, separated by commas<textarea data-k="keywords" rows="3" required>{{ t.keywords | join(", ") }}</textarea></label>
+  <div class="actions"><button type="button" class="danger" data-remove>Remove</button></div>
+</div>
+{% endmacro %}
+{% block main %}
+<h1>Settings</h1>
+<form id="settings">
+  <input type="hidden" name="theme" value="{{ theme }}">
+
+  <section class="card"><h2>Schedule</h2>
+    <div class="grid">
+      {{ check("schedule_enabled", "Build automatically") }}
+      {{ check("auto_print", "Print after building") }}
+      <label>Time<input type="time" name="schedule_time" value="{{ settings.schedule_time }}" required></label>
+      <label>Time zone<input name="timezone" list="zones" value="{{ settings.timezone }}" required></label>
+      <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+    </div>
+    <fieldset><legend>Days</legend>
+      {% for d in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] %}
+      <label class="check"><input type="checkbox" data-day="{{ loop.index0 }}" {% if loop.index0 in settings.schedule_days %}checked{% endif %}> {{ d }}</label>
+      {% endfor %}
+    </fieldset>
+  </section>
+
+  <section class="card"><h2>Topics</h2>
+    <p class="meta">Stories matching a topic go first. Keywords match whole words, in any case.</p>
+    <div id="topics">{% for t in settings.topics %}{{ topic(t) }}{% endfor %}</div>
+    <button type="button" data-add="topic">Add topic</button>
+    <div class="grid">{{ number("max_off_topic", "Most stories outside your topics", 0, 20) }}</div>
+  </section>
+
+  <section class="card"><h2>Feeds</h2>
+    <p class="meta">A higher weight favors a feed. Feeds with the same publisher count as one source when a story is covered more than once.</p>
+    <div id="feeds">{% for f in settings.feeds %}{{ feed(f) }}{% endfor %}</div>
+    <button type="button" data-add="feed">Add feed</button>
+  </section>
+
+  <section class="card"><h2>Page</h2>
+    <div class="grid">
+      <label>Title<input name="title" value="{{ settings.title }}" maxlength="80" required></label>
+      <label>Paper<select name="paper">{% for p in ["Letter", "A4"] %}<option {% if p == settings.paper %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+      <label>Printer<select name="printer"><option value="">None</option>{% for p in printers %}<option {% if p.name == settings.printer %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+      {{ number("top_count", "Top stories", 0, 6) }}
+      {{ number("top_words", "Words per top story", 10, 120) }}
+      {{ number("brief_count", "Short items", 0, 16) }}
+      {{ number("brief_words", "Words per short item", 5, 80) }}
+      {{ number("long_read_words", "Words for the long read", 10, 120) }}
+    </div>
+    <p class="meta">The last short items are dropped when the page is full.</p>
+  </section>
+
+  <section class="card"><h2>Filters and storage</h2>
+    <div class="grid">
+      {{ number("news_max_age_hours", "Oldest news, in hours", 1, 336) }}
+      {{ number("long_read_max_age_hours", "Oldest long read, in hours", 1, 1440) }}
+      {{ number("no_repeat_days", "Days before a story can repeat", 0, 60) }}
+      {{ number("retention_days", "Days to keep reports", 1, 3650) }}
+      {{ check("skip_opinion", "Leave opinion pieces out of the news") }}
+    </div>
+    <label>Skip headlines containing, separated by commas<textarea name="skip_phrases" rows="3">{{ settings.skip_phrases | join(", ") }}</textarea></label>
+  </section>
+
+  <section class="card"><h2>Claude (optional)</h2>
+    <p class="meta">{% if has_key %}An API key is set. Headlines and blurbs are sent to Anthropic to improve topic matching and summaries.{% else %}No API key is set, so keyword ranking is used. Set ANTHROPIC_API_KEY in .env and restart to turn this on.{% endif %}</p>
+    <div class="grid">
+      {{ check("llm_enabled", "Use Claude when a key is set") }}
+      <label>Model<input name="llm_model" value="{{ settings.llm_model }}" required></label>
+    </div>
+  </section>
+
+  <div class="save"><span id="dirty" class="meta" hidden>Unsaved changes</span><button class="primary">Save settings</button></div>
+</form>
+<template id="new-feed">{{ feed({"name": "", "publisher": "", "url": "", "weight": 1.0, "enabled": true, "long_read": false}) }}</template>
+<template id="new-topic">{{ topic({"name": "", "weight": 2.0, "keywords": []}) }}</template>
+{% endblock %}

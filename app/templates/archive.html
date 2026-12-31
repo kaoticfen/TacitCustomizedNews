@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Archive{% endblock %}
+{% block main %}
+<div class="head">
+  <div><h1>Archive</h1>
+  <p class="meta">Reports are kept for {{ settings.retention_days }} days.</p></div>
+  <form class="search" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search headlines" aria-label="Search headlines">
+    <button>Search</button>
+  </form>
+</div>
+{% set state = namespace(month="") %}
+{% for r in reports %}
+{% if (r.day | month) != state.month %}{% set state.month = r.day | month %}<h2>{{ state.month }}</h2>{% endif %}
+<article class="row card">
+  <div>
+    <h3><a href="/reports/{{ r.day }}">{{ r.day | longdate }}</a></h3>
+    {% if q %}
+    <ul>{% for s in r.matches %}<li><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.headline }}</a></li>{% endfor %}</ul>
+    {% else %}
+    <p class="meta">{{ r.stories[:3] | map(attribute="headline") | join(" · ") }}</p>
+    {% endif %}
+  </div>
+  <div class="actions">
+    <a class="button" href="/reports/{{ r.day }}/pdf" target="_blank">PDF</a>
+    <button data-print="{{ r.day }}">Print</button>
+  </div>
+</article>
+{% else %}
+<div class="empty card"><h2>{{ "No headlines match" if q else "Nothing here yet" }}</h2>
+<p>{{ "Try fewer or different words." if q else "Each day's brief will be saved here." }}</p></div>
+{% endfor %}
+{% endblock %}

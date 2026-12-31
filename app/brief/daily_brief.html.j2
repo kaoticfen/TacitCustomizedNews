@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}, {{ today.strftime("%B %d, %Y") }}</title>
+<style>
+  @page { size: {{ paper }}; margin: 11mm 14mm 10mm; }
+
+  body  { margin: 0; color: #000; font: 11pt/1.3 "Source Serif 4", "Liberation Serif", Georgia, serif; }
+  h1, h2, h3, p { margin: 0; }
+
+  header { border-bottom: 2pt solid #000; padding-bottom: 1.5mm; }
+  h1     { font-size: 22pt; line-height: 1.1; }
+  .date  { float: right; font-size: 11pt; padding-top: 3.6mm; }
+
+  h2 { font: bold 10pt/1.2 "Liberation Sans", Arial, sans-serif;
+       border-bottom: .5pt solid #000; padding-bottom: 1mm; margin: 4mm 0 2.2mm; }
+  h3 { font-size: 11.5pt; line-height: 1.22; }
+  .source { font: 8.5pt/1.3 "Liberation Sans", Arial, sans-serif; color: #333; margin-top: .5mm; }
+
+  /* Top stories and the long read: text on the left, QR on the right */
+  .story    { display: table; width: 100%; margin-bottom: 2.6mm; break-inside: avoid; }
+  .story > * { display: table-cell; vertical-align: top; }
+  .story h3 { font-size: 14pt; line-height: 1.15; margin-bottom: .6mm; }
+  .code     { width: 25mm; text-align: right; }
+  .code img { width: 22mm; height: 22mm; }
+
+  /* Briefs: two columns, read across */
+  .briefs { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .brief  { width: 48%; margin-bottom: 2.6mm; break-inside: avoid; }
+  .brief p:not(.source) { font-size: 10.5pt; line-height: 1.27; margin-top: .4mm; }
+
+  footer { font: 8pt/1.3 "Liberation Sans", Arial, sans-serif; color: #333; margin-top: 3mm; }
+</style>
+</head>
+<body>
+
+{% macro full_story(story, words) %}
+<div class="story">
+  <div>
+    <h3>{{ story.headline }}</h3>
+    <p>{{ story.text | trim(words) }}</p>
+    <p class="source">{{ story.source }}</p>
+  </div>
+  <div class="code"><img src="{{ story.lead.url | qr }}" alt=""></div>
+</div>
+{% endmacro %}
+
+<header>
+  <span class="date">{{ today.strftime("%A, %B ") }}{{ today.day }}, {{ today.year }}</span>
+  <h1>{{ title }}</h1>
+</header>
+
+{% if page.top %}
+<h2>Top stories</h2>
+{% for story in page.top %}{{ full_story(story, top_words) }}{% endfor %}
+{% endif %}
+
+{% if page.briefs %}
+<h2>In brief</h2>
+<div class="briefs">
+  {% for story in page.briefs %}
+  <div class="brief">
+    <h3>{{ story.headline }}</h3>
+    <p>{{ story.text | trim(brief_words) }}</p>
+    <p class="source">{{ story.source }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if page.long_read %}
+<h2>Long read</h2>
+{{ full_story(page.long_read, long_words) }}
+{% endif %}
+
+{% if page.failed %}
+<footer>Not available today: {{ page.failed | join(", ") }}</footer>
+{% endif %}
+
+</body>
+</html>

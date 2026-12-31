@@ -1,0 +1,5 @@
+<!doctype html>
+<style>@page { size: {{ settings.paper }}; margin: 25mm; } body { font: 14pt/1.5 sans-serif; }</style>
+<h1>It works</h1>
+<p>{{ name | e }} is ready to print your daily brief.</p>
+<p>{{ now.strftime("%Y-%m-%d %H:%M") }}</p>

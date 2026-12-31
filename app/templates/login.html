@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<main class="login">
+  <form method="post" action="/login" class="card">
+    <h1>{{ settings.title }}</h1>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    {% if error %}<p class="bad" role="alert">{{ error }}</p>{% endif %}
+    <button class="primary">Sign in</button>
+  </form>
+</main>
+{% endblock %}

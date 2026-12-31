@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ "Today" if is_today else report.day | longdate }}{% endblock %}
+{% macro story(s) %}
+<article>
+  <h3><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.headline }}</a></h3>
+  {% if s.text %}<p>{{ s.text }}</p>{% endif %}
+  <p class="meta">{{ s.source }}{% for t in s.topics %} <span class="tag">{{ t }}</span>{% endfor %}</p>
+</article>
+{% endmacro %}
+{% block main %}
+<div class="head">
+  <div>
+    <h1>{{ (today if is_today else report.day) | longdate }}</h1>
+    {% if is_today %}
+    <p class="meta">{% if next_run %}Next automatic brief: {{ next_run.strftime("%a %b") }} {{ next_run.day }} at {{ next_run.strftime("%H:%M") }}{% if not settings.auto_print %} (saved, not printed){% endif %}{% else %}The daily schedule is off.{% endif %}</p>
+    {% endif %}
+  </div>
+  <div class="actions">
+    {% if is_today %}<button id="build" class="{{ '' if report else 'primary' }}">{{ "Rebuild" if report else "Build now" }}</button>{% endif %}
+    {% if report %}
+    <a class="button" href="/reports/{{ report.day }}/pdf" target="_blank">View PDF</a>
+    <a class="button" href="/reports/{{ report.day }}/pdf?download=true">Download</a>
+    <button class="primary" data-print="{{ report.day }}">{{ {"failed": "Retry print", "waiting": "Retry print", "printed": "Print again"}.get(report.print_state, "Print") }}</button>
+    {% endif %}
+  </div>
+</div>
+
+<p id="activity" class="notice" {% if not activity %}hidden{% endif %}>{{ activity }}…</p>
+{% if is_today and last_error %}<p class="notice bad" role="alert">{{ last_error }}</p>{% endif %}
+
+{% if report %}
+{% if report.print_state in ("failed", "waiting") %}
+<p class="notice bad" role="alert">{{ "Not printed." if report.print_state == "failed" else "Waiting for the printer." }} {{ report.print_message }}
+{% if not settings.printer %}<a href="/printers">Add a printer</a>{% endif %}</p>
+{% elif report.print_state == "printed" %}<p class="meta good">{{ report.print_message }}</p>{% endif %}
+{% if report.failed %}<p class="notice">Feeds not available: {{ report.failed | join(", ") }}</p>{% endif %}
+{% if report.note %}<p class="notice">{{ report.note }}</p>{% endif %}
+
+<div class="split">
+  <div>
+    {% for key, label in [("top", "Top stories"), ("brief", "In brief"), ("long_read", "Long read")] %}
+    {% set found = report.stories | selectattr("section", "equalto", key) | list %}
+    {% if found %}<section class="{{ key }}"><h2>{{ label }}</h2>{% for s in found %}{{ story(s) }}{% endfor %}</section>{% endif %}
+    {% endfor %}
+  </div>
+  <iframe class="paper" src="/reports/{{ report.day }}/pdf#toolbar=0&view=FitH" title="The printed page"></iframe>
+</div>
+{% else %}
+<div class="empty card">
+  <h2>No brief yet today</h2>
+  <p>Press Build now to make one, or wait for the schedule.</p>
+</div>
+{% endif %}
+{% endblock %}
