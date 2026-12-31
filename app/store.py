@@ -36,7 +36,19 @@ CREATE TABLE IF NOT EXISTS reports (
     print_message TEXT NOT NULL DEFAULT '',
     print_job TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS seen (   -- one row per story in a day's feeds, for Trends
+    day TEXT NOT NULL,
+    links TEXT NOT NULL,            -- this and the next three are JSON lists
+    keywords TEXT NOT NULL,
+    topics TEXT NOT NULL,
+    publishers TEXT NOT NULL,
+    is_new INTEGER NOT NULL,        -- 0: already counted on an earlier day
+    printed INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS seen_day ON seen (day);
 """
+
+LONGEST_AGE_DAYS = 60       # the oldest item any feed may supply; see Settings
 
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -190,4 +202,38 @@ class Store:
             for day in days:
                 self.pdf_path(day).unlink(missing_ok=True)
             db.execute("DELETE FROM reports WHERE day < ?", (cutoff,))
+            db.execute("DELETE FROM seen WHERE day < ?", (cutoff,))
         return len(days)
+
+    # --- counts for Trends ---
+
+    def save_seen(self, day: str, rows: list[dict]) -> None:
+        """Save the stories in a day's feeds, replacing any earlier build of that day.
+
+        A story often stays in a feed for days, so it is new only on the first of them.
+        """
+        since = (date.fromisoformat(day) - timedelta(days=LONGEST_AGE_DAYS + 1)).isoformat()
+        with self._db() as db:
+            earlier = {link for r in db.execute(
+                "SELECT links FROM seen WHERE day >= ? AND day < ?", (since, day))
+                for link in json.loads(r["links"])}
+            db.execute("DELETE FROM seen WHERE day = ?", (day,))
+            db.executemany(
+                "INSERT INTO seen VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [(day, *(json.dumps(row[k], ensure_ascii=False)
+                         for k in ("links", "keywords", "topics", "publishers")),
+                  earlier.isdisjoint(row["links"]), row["printed"]) for row in rows])
+
+    def seen(self, start: date, end: date) -> list[dict]:
+        """Stories from `start` to `end`, both included."""
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT day, keywords, topics, publishers, is_new, printed FROM seen "
+                "WHERE day BETWEEN ? AND ?", (start.isoformat(), end.isoformat())).fetchall()
+        return [dict(r) | {k: json.loads(r[k]) for k in ("keywords", "topics", "publishers")}
+                for r in rows]
+
+    def seen_days(self) -> list[str]:
+        """Days with counts, newest first."""
+        with self._db() as db:
+            return [r["day"] for r in db.execute("SELECT DISTINCT day FROM seen ORDER BY day DESC")]

@@ -8,7 +8,7 @@ from pypdf import PdfReader
 from app.brief import fetch, rank, refine, render
 from app.brief.model import Page, Story
 from app.pipeline import make_page
-from app.settings import Settings, Topic
+from app.settings import CHARACTERS, Settings, Topic
 
 
 def headlines(stories):
@@ -88,7 +88,32 @@ def test_used_links_are_left_out(settings):
     assert "Inflation cools as prices steady" not in headlines(page.top + page.briefs)
 
 
+def test_each_keyword_counts_once_per_story(item):
+    topics = [Topic(name="A", keywords=["AI", "chip"]), Topic(name="B", keywords=["ai", "bank"])]
+    stories = [Story([item("AI chips", "More AI chips"), item("Banks like A.I.", feed=OTHER)]),
+               Story([item("Rain")])]
+    rank.find_keywords(stories, topics)
+    assert [k.casefold() for k in stories[0].keywords] == ["ai", "chip", "bank"]
+    assert stories[1].keywords == []
+
+
+def test_found_covers_more_than_the_page(settings):
+    page, _ = make_page(settings.model_copy(update={"top_count": 1, "brief_count": 0}), set())
+    assert len(page.found) > len(page.sections())
+
+
 # --- layout ---
+
+@pytest.mark.parametrize("name", CHARACTERS)
+def test_character(settings, item, name):
+    def images(**change):
+        page = Page([Story([item("A")], headline="A", text="b")], [], None)
+        pdf = render.render(page, settings.model_copy(update=change), date(2026, 12, 31))
+        return pdf, render.character(settings.model_copy(update=change))
+    on, drawing = images(character=name)
+    off, nothing = images(character=name, character_enabled=False)
+    assert drawing.startswith("data:image/svg+xml") and nothing == ""
+    assert len(on) > len(off)
 
 @pytest.mark.parametrize("paper", ["Letter", "A4"])
 def test_page_always_fits(settings, item, paper):
@@ -97,7 +122,8 @@ def test_page_always_fits(settings, item, paper):
                      headline=f"Story {n} " + "with a long headline " * 5, text="word " * 200)
     page = Page([story(i) for i in range(6)], [story(i) for i in range(6, 22)], story(99, LONG),
                 ["Some Feed"])
-    settings = settings.model_copy(update={"paper": paper, "top_words": 120, "brief_words": 80})
+    settings = settings.model_copy(update={"paper": paper, "top_words": 120, "brief_words": 80,
+                                            "title": "Long title " * 7})
     pdf = PdfReader(io.BytesIO(render.render(page, settings, date(2026, 12, 31))))
     assert len(pdf.pages) == 1
     text = pdf.pages[0].extract_text()

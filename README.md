@@ -7,6 +7,8 @@ link to the full articles. Every brief is saved, so you can find and reprint it 
 - Set up feeds, topics, schedule, layout and printers in the browser
 - Merges the same story from several publishers
 - Keeps a rolling year of reports with headline search
+- Charts of which keywords and topics are in the news
+- Your own title, and a small cartoon Shiba, cat or bunny on the page if you like
 - Dark, Monokai and Cyberpunk themes
 - Optional: Claude for better topic matching and shorter summaries
 
@@ -37,8 +39,8 @@ does not change.
 | Printer | Driver | Connection |
 |---|---|---|
 | Most printers since about 2012 (AirPrint, IPP Everywhere) | Automatic | IPP |
-| Older Brother laser, such as HL-2270DW or DCP-7065DN | Your model, "using brlaser" | Direct, port 9100 |
-| Other older laser printers | Generic PCL or Generic PostScript | Direct, port 9100 |
+| Older office laser, such as an HP LaserJet 4050 | Generic PCL or Generic PostScript | Direct, port 9100 |
+| Older laser that needs its own driver | Your model, if it is in the list | Direct, port 9100 |
 
 Then press **Print test page**. The first printer you add is used for the daily brief.
 
@@ -56,6 +58,17 @@ Put an [Anthropic API key](https://platform.claude.com/) in `.env` as `ANTHROPIC
 `docker compose up -d`. Once per build, the top headlines and blurbs are sent to Anthropic, which
 charges your account. If the call fails, the brief is built with keyword ranking instead. You can
 change the model or turn this off in Settings.
+
+## Trends
+
+The **Trends** page charts how many stories matched each keyword, for one day or up to a year. It
+also shows topics over time, rising keywords, printed stories by publisher, and keywords that never
+match. Good to know when reading it:
+
+- It counts every story read from your feeds, after the age, opinion and headline filters. Switch
+  to **Printed only** to count just what reached the page.
+- A story that stays in a feed for several days is counted on the first day only.
+- Counting starts with your first build. A keyword you add later is counted from then on.
 
 ## Good to know
 

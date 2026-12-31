@@ -1,7 +1,7 @@
 FROM python:3.13-slim-trixie
 
 # Pango: PDF layout. The rest is a private CUPS print server with drivers for
-# driverless (IPP), older Brother laser, PCL and PostScript printers.
+# driverless (IPP), PCL, PostScript and some older laser printers.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation fonts-dejavu-core \
         cups cups-client cups-filters cups-ipp-utils ghostscript poppler-utils \

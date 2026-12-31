@@ -38,7 +38,7 @@ def test_refuses_to_start_without_a_password(store):
             create_app(store, password)
 
 
-@pytest.mark.parametrize("path", ["/", "/archive", "/settings", "/printers", "/reports/2026-01-01",
+@pytest.mark.parametrize("path", ["/", "/archive", "/trends", "/settings", "/printers", "/reports/2026-01-01",
                                   "/reports/2026-01-01/pdf"])
 def test_pages_need_a_login(anyone, path):
     response = anyone.get(path)
@@ -115,22 +115,22 @@ def test_printer_life_cycle(client, store, monkeypatch):
     def run(*command, **_):
         commands.append(command)
         if command[0] == "lpinfo":
-            return "drv:///brlaser.drv/br7065d.ppd Brother DCP-7065DN, using brlaser v6\nother.ppd Other\n"
-        return "request id is Brother-1 (1 file(s))" if command[0] == "lp" else ""
+            return "drv:///sample.drv/generpcl.ppd Generic PCL Laser Printer\nother.ppd Other\n"
+        return "request id is Office-1 (1 file(s))" if command[0] == "lp" else ""
     monkeypatch.setattr(printers, "run", run)
     monkeypatch.setattr(printers, "available", lambda: True)
     printers._drivers.cache_clear()
-    new = {"name": "Brother", "protocol": "socket", "host": "192.168.1.9",
-           "driver": "drv:///brlaser.drv/br7065d.ppd"}
+    new = {"name": "Office", "protocol": "socket", "host": "192.168.1.9",
+           "driver": "drv:///sample.drv/generpcl.ppd"}
     assert client.post("/api/printers", json=new | {"driver": "other.ppd"}).status_code == 400
     assert client.post("/api/printers", json=new | {"host": "x; rm"}).status_code == 400
     assert client.post("/api/printers", json=new).status_code == 200
-    assert store.settings().printer == "Brother"        # the first one becomes the default
+    assert store.settings().printer == "Office"        # the first one becomes the default
     assert "socket://192.168.1.9:9100" in client.get("/printers").text
-    assert "sent" in client.post("/api/printers/Brother/test").json()["message"]
-    assert client.delete("/api/printers/Brother").status_code == 200
+    assert "sent" in client.post("/api/printers/Office/test").json()["message"]
+    assert client.delete("/api/printers/Office").status_code == 200
     assert store.settings().printer == "" and store.printers() == []
-    assert ("lpadmin", "-x", "Brother") in commands
+    assert ("lpadmin", "-x", "Office") in commands
     printers._drivers.cache_clear()
 
 
@@ -141,3 +141,36 @@ def test_hostile_text_is_escaped(client, store):
     page = client.get("/reports/2026-01-01")
     assert "<script>x" not in page.text and "&lt;script&gt;x" in page.text
     assert "default-src 'self'" in page.headers["content-security-policy"]
+
+
+def test_trends(client, store):
+    assert "Nothing counted yet" in client.get("/trends").text
+    day = build(client)
+    page = client.get("/trends").text
+    assert "OpenAI: 1 story" in page and "Needs two weeks of data" in page
+    assert client.get(f"/trends?period=day&day={day}&scope=printed").status_code == 200
+    for odd in ("period=x", "period=day&day=nonsense", "scope=x", "period=day&day=2020-01-01"):
+        assert "OpenAI: 1 story" in client.get(f"/trends?{odd}").text
+
+
+def test_hostile_keyword_is_escaped_on_trends(client, store):
+    day = build(client)
+    store.save_seen(day, [{"links": ["x"], "keywords": ['"><script>x</script>'], "topics": [],
+                           "publishers": ["<b>P</b>"], "printed": True}])
+    page = client.get("/trends").text
+    assert "<script>x" not in page and "<b>P" not in page and "&lt;script&gt;x" in page
+
+
+def test_character_and_title_settings(client, store):
+    new = store.settings().model_dump() | {"title": "My Morning Read", "character": "cat"}
+    assert client.put("/api/settings", json=new).status_code == 200
+    page = client.get("/settings").text
+    assert "characters/cat.svg" in page and "My Morning Read" in page
+    assert client.get("/static/characters/cat.svg").headers["content-type"].startswith("image/svg")
+    assert client.put("/api/settings", json=new | {"character": "../x"}).status_code == 422
+
+
+def test_browsers_notice_updated_styles(anyone):
+    page = anyone.get("/login").text
+    assert "/static/style.css?v=" in page and "/static/app.js?v=" in page
+    assert anyone.get("/static/style.css").headers["cache-control"] == "no-cache"
