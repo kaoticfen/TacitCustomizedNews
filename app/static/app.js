@@ -80,6 +80,10 @@ if (form) {
     [input.dataset.k, input.dataset.k === "keywords" ? list(input.value) : value(input)]));
 
   form.addEventListener("input", () => setDirty(true));
+  form.addEventListener("change", () => {
+    $("#character").src = `/static/characters/${$("[name=character]", form).value}.svg`;
+    $("#character").hidden = !$("[name=character_enabled]", form).checked;
+  });
   form.addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) { return; }
@@ -112,6 +116,45 @@ if (form) {
     });
   });
   addEventListener("beforeunload", (event) => { if (dirty) { event.preventDefault(); } });
+}
+
+/* ---- trends ---- */
+
+$$("#range select").forEach((select) => select.addEventListener("change", () => select.form.requestSubmit()));
+
+/* Each chart is one tab stop; the arrow keys move between its bars. */
+const tip = $("#tip");
+if (tip) {
+  const show = (mark) => {
+    tip.textContent = mark.getAttribute("aria-label");
+    tip.hidden = false;
+    const at = mark.getBoundingClientRect(), box = tip.getBoundingClientRect();
+    const left = at.left + at.width / 2 - box.width / 2;
+    tip.style.left = `${Math.max(8, Math.min(left, document.documentElement.clientWidth - box.width - 8))}px`;
+    tip.style.top = `${Math.max(8, at.top - box.height - 6)}px`;
+  };
+  const hide = () => { tip.hidden = true; };
+  $$("[data-chart]").forEach((chart) => {
+    const marks = $$(".hit", chart);
+    marks.forEach((mark, index) => {
+      mark.setAttribute("tabindex", index ? "-1" : "0");
+      mark.addEventListener("pointerenter", () => show(mark));
+      mark.addEventListener("focus", () => show(mark));
+      mark.addEventListener("pointerleave", hide);
+      mark.addEventListener("blur", hide);
+      mark.addEventListener("keydown", (event) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        const next = marks[index + step];
+        if (event.key === "Escape") { hide(); }
+        if (!step || !next) { return; }
+        event.preventDefault();
+        mark.setAttribute("tabindex", "-1");
+        next.setAttribute("tabindex", "0");
+        next.focus();
+      });
+    });
+  });
+  addEventListener("scroll", hide, true);
 }
 
 /* ---- printers ---- */

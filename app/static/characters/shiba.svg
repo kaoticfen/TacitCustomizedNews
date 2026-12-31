@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="#fff" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- curled tail -->
+  <path d="M84 104c14 3 27-5 27-17 0-10-8-16-16-14-7 2-9 10-4 14 4 3 9 0 8-4"/>
+  <!-- body -->
+  <path d="M38 80c-7 10-9 24-7 35h58c2-11 0-25-7-35z"/>
+  <path d="M50 115v-11M70 115v-11" fill="none"/>
+  <!-- ears -->
+  <path d="M22 48C17 30 18 14 24 7c10 3 20 11 25 20zM98 48c5-18 4-34-2-41-10 3-20 11-25 20z"/>
+  <path d="M28 33c-1-7 0-12 1-15 4 2 8 5 11 9zM92 33c1-7 0-12-1-15-4 2-8 5-11 9z" fill="#000" stroke="none"/>
+  <!-- head -->
+  <path d="M60 20c-25 0-43 15-43 37 0 10 4 16 10 21 8 7 20 10 33 10s25-3 33-10c6-5 10-11 10-21 0-22-18-37-43-37z"/>
+  <!-- face markings -->
+  <path d="M19 63c6-1 10 1 12 5M101 63c-6-1-10 1-12 5" fill="none" stroke-width="2"/>
+  <ellipse cx="42" cy="36" rx="4.500" ry="3" fill="#000" stroke="none" transform="rotate(-18 42 36)"/>
+  <ellipse cx="78" cy="36" rx="4.500" ry="3" fill="#000" stroke="none" transform="rotate(18 78 36)"/>
+  <!-- eyes -->
+  <ellipse cx="40" cy="54" rx="8.500" ry="10.500" fill="#000" stroke="none"/>
+  <ellipse cx="80" cy="54" rx="8.500" ry="10.500" fill="#000" stroke="none"/>
+  <g stroke="none"><circle cx="37" cy="49.500" r="3.600"/><circle cx="43.500" cy="59" r="1.900"/><circle cx="77" cy="49.500" r="3.600"/><circle cx="83.500" cy="59" r="1.900"/></g>
+  <!-- blush -->
+  <path d="M25 72l3-4M31 73l3-4M86 73l3-4M92 72l3-4" stroke-width="2"/>
+  <!-- nose and open smile -->
+  <path d="M54 73c1 10 11 10 12 0" />
+  <path d="M50 71c3 4 8 3 10-1 2 4 7 5 10 1" fill="none" stroke-width="2.500"/>
+  <path d="M55.500 63.500h9c0 4-3 6-4.500 6s-4.500-2-4.500-6z" fill="#000" stroke-width="1.500"/>
+  <!-- scarf -->
+  <path d="M35 84c14 8 36 8 50 0l3 7c-16 9-40 9-56 0z" fill="#000"/>
+  <path d="M53 95l7 13 7-13z" fill="#000"/>
+</svg>

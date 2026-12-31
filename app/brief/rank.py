@@ -60,10 +60,22 @@ def group(items: list[Item]) -> list[Story]:
     return stories
 
 
-def topic_pattern(topic: Topic) -> re.Pattern[str]:
+def keyword_pattern(*keywords: str) -> re.Pattern[str]:
     # Lookarounds rather than \b, so keywords may end in punctuation ("A.I.").
-    words = "|".join(re.escape(k) for k in topic.keywords)
+    words = "|".join(re.escape(k) for k in keywords)
     return re.compile(rf"(?<!\w)(?:{words})(?:s|es)?(?!\w)", re.I)
+
+
+def topic_pattern(topic: Topic) -> re.Pattern[str]:
+    return keyword_pattern(*topic.keywords)
+
+
+def find_keywords(stories: list[Story], topics: list[Topic]) -> None:
+    """Set each story's matching keywords: once each, whichever topics list them."""
+    patterns = {k.casefold(): (k, keyword_pattern(k)) for t in topics for k in t.keywords}
+    for story in stories:
+        text = "\n".join(f"{i.title}\n{i.text}" for i in story.items)
+        story.keywords = [k for k, pattern in patterns.values() if pattern.search(text)]
 
 
 def score(story: Story, patterns: list[tuple[Topic, re.Pattern[str]]]) -> None:
@@ -92,6 +104,7 @@ def rank(stories: list[Story], settings: Settings) -> list[Story]:
     patterns = [(t, topic_pattern(t)) for t in settings.topics]
     for story in stories:
         score(story, patterns)
+    find_keywords(stories, settings.topics)
     return order(stories)
 
 

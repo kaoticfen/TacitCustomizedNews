@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="#fff" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- tail -->
+  <path d="M83 113c17 2 26-8 24-20-1-8 1-12 5-15-8-4-15 3-14 13 1 9-4 13-13 11z"/>
+  <!-- body -->
+  <path d="M39 80c-7 10-9 24-7 35h56c2-11 0-25-7-35z"/>
+  <path d="M51 115v-10M69 115v-10" fill="none"/>
+  <!-- ears -->
+  <path d="M19 52C15 34 15 17 19 8c12 4 23 12 29 20zM101 52c4-18 4-35 0-44-12 4-23 12-29 20z"/>
+  <path d="M24 34c-1-7-1-12 0-16 5 2 10 6 13 10zM96 34c1-7 1-12 0-16-5 2-10 6-13 10z" fill="#000" stroke="none"/>
+  <!-- head -->
+  <path d="M60 22c-27 0-45 15-45 36 0 19 18 30 45 30s45-11 45-30c0-21-18-36-45-36z"/>
+  <!-- forehead stripes -->
+  <path d="M60 23v13M50 25l2 9M70 25l-2 9" stroke-width="4"/>
+  <!-- eyes -->
+  <ellipse cx="38" cy="57" rx="9.500" ry="11.500" fill="#000" stroke="none"/>
+  <ellipse cx="82" cy="57" rx="9.500" ry="11.500" fill="#000" stroke="none"/>
+  <path d="M27 50c3-5 8-7 14-6M93 50c-3-5-8-7-14-6" fill="none"/>
+  <g stroke="none"><circle cx="34.500" cy="52" r="4"/><circle cx="42" cy="62.500" r="2.200"/><circle cx="78.500" cy="52" r="4"/><circle cx="86" cy="62.500" r="2.200"/></g>
+  <!-- nose, mouth and fang -->
+  <path d="M57 67h6l-3 3.500z" fill="#000" stroke-width="2"/>
+  <path d="M50 73c2 5 8 5 10-1 2 6 8 6 10 1" fill="none" stroke-width="2.500"/>
+  <path d="M64 76l2 4 2-4" stroke-width="1.800"/>
+  <!-- whiskers -->
+  <path d="M4 60l17 4M5 74l16-3M116 60l-17 4M115 74l-16-3" stroke-width="2"/>
+  <!-- collar and bell -->
+  <path d="M38 85c13 7 31 7 44 0" fill="none" stroke-width="6"/>
+  <circle cx="60" cy="96" r="6.500"/><path d="M54 95h12M60 98v3" stroke-width="2"/>
+</svg>

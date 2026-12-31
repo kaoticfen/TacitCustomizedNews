@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Trends{% endblock %}
+{% macro stories(n) %}{{ n }} {{ "story" if n == 1 else "stories" }}{% endmacro %}
+
+{# A column with a flat base and a rounded top. #}
+{% macro column(x, y, w, h) %}
+{% set r = [4, h] | min %}
+<path class="mark" d="M{{ x }} {{ y + h }}V{{ y + r }}q0 {{ -r }} {{ r }} {{ -r }}h{{ w - 2 * r }}q{{ r }} 0 {{ r }} {{ r }}V{{ y + h }}z"/>
+{% endmacro %}
+
+{% macro keyword_chart(bars, ticks) %}
+{% set left, top, plot, label_room = 76, 22, 220, 104 %}
+{% set slot = [[1080 / (bars | length), 50] | max, 84] | min %}
+{% set width = left + slot * (bars | length) + 12 %}
+<div class="scroll">
+<svg data-chart role="group" aria-label="Stories per keyword" width="{{ width | round(1) }}" height="{{ top + plot + label_room }}">
+  {% for t in ticks %}{% set y = top + plot - plot * t / ticks[-1] %}
+  <line class="gridline" x1="{{ left }}" x2="{{ width }}" y1="{{ y }}" y2="{{ y }}"/>
+  <text x="{{ left - 10 }}" y="{{ y + 4 }}" text-anchor="end">{{ t }}</text>
+  {% endfor %}
+  {% for b in bars %}
+  {% set h = plot * b.share / 100 %}{% set middle = left + slot * (loop.index0 + 0.5) %}
+  <g>
+    {{ column(middle - 12, top + plot - h, 24, h) }}
+    {% if b.count == bars[0].count %}<text class="value" x="{{ middle }}" y="{{ top + plot - h - 7 }}" text-anchor="middle">{{ b.count }}</text>{% endif %}
+    <text x="{{ middle + 4 }}" y="{{ top + plot + 18 }}" text-anchor="end" transform="rotate(-40 {{ middle + 4 }} {{ top + plot + 18 }})">{{ b.label | truncate(17, true, "…", 0) }}</text>
+    <rect class="hit" role="img" aria-label="{{ b.label }}: {{ stories(b.count) }}" x="{{ middle - slot / 2 }}" y="{{ top }}" width="{{ slot }}" height="{{ plot }}"/>
+  </g>
+  {% endfor %}
+</svg>
+</div>
+{% endmacro %}
+
+{% macro topic_chart(name, slots, ticks) %}
+{% set plot, top = 110, 8 %}{% set w = 100 / (slots | length) %}{% set fill = 0.4 if slots | length <= 14 else 0.7 %}
+<figure>
+  <figcaption>{{ name }}</figcaption>
+  <div class="small-chart">
+    <svg class="axis" width="34" height="{{ plot + 2 * top }}" aria-hidden="true">
+      {% for t in [ticks[0], ticks[-1]] %}<text x="28" y="{{ top + plot - plot * t / ticks[-1] + 4 }}" text-anchor="end">{{ t }}</text>{% endfor %}
+    </svg>
+    <svg data-chart class="plot" role="group" aria-label="{{ name }} over time" height="{{ plot + 2 * top }}">
+      {% for t in ticks %}{% set y = top + plot - plot * t / ticks[-1] %}<line class="gridline" x1="0" x2="100%" y1="{{ y }}" y2="{{ y }}"/>{% endfor %}
+      {% for s in slots %}
+      {% if s.count is none %}<rect class="gap" x="{{ w * loop.index0 }}%" y="{{ top }}" width="{{ w }}%" height="{{ plot }}"/>
+      {% elif s.count %}{% set h = plot * s.count / ticks[-1] %}<rect class="mark" x="{{ w * (loop.index0 + (1 - fill) / 2) }}%" y="{{ top + plot - h }}" width="{{ w * fill }}%" height="{{ h }}"/>{% endif %}
+      <rect class="hit" role="img" aria-label="{{ s.label }}: {{ "no counts" if s.count is none else stories(s.count) }}" x="{{ w * loop.index0 }}%" y="{{ top }}" width="{{ w }}%" height="{{ plot }}"/>
+      {% endfor %}
+    </svg>
+  </div>
+  <div class="ends meta"><span>{{ slots[0].label }}</span><span>{{ slots[-1].label }}</span></div>
+</figure>
+{% endmacro %}
+
+{% macro table(head, rows) %}
+<details><summary>Show as a table</summary><div class="scroll tall"><table>
+  <thead><tr>{% for h in head %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+</table></div></details>
+{% endmacro %}
+
+{% block main %}
+{% set t = trends %}
+<div class="head">
+  <div><h1>Trends</h1>
+  <p class="meta">{% if t.days %}{{ stories(t.stories) }} {{ "printed" if t.printed else "found" }}, {{ t.matched }} matching a keyword{% else %}What your feeds have been talking about{% endif %}</p></div>
+  {% if t.days %}
+  <form id="range">
+    <label>Period<select name="period">{% for value, label in periods.items() %}<option value="{{ value }}" {% if value == t.period %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    {% if t.period == "day" %}
+    <label>Day<select name="day">{% for d in t.days %}<option value="{{ d }}" {% if d == t.day %}selected{% endif %}>{{ d | longdate }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label>Count<select name="scope"><option value="found">All stories found</option><option value="printed" {% if t.printed %}selected{% endif %}>Printed only</option></select></label>
+    <noscript><button>Show</button></noscript>
+  </form>
+  {% endif %}
+</div>
+{% if not t.days %}
+<div class="empty card"><h2>Nothing counted yet</h2><p>Charts start with the next brief that is built.</p></div>
+{% else %}
+
+<section class="card"><h2>Keywords in the news</h2>
+  {% if t.keywords %}
+  <p class="meta">Stories mentioning each keyword{% if t.keywords | length == 20 %}, top 20{% endif %}. One story can count for several keywords.</p>
+  {{ keyword_chart(t.keywords, t.ticks) }}
+  {{ table(["Keyword", "Stories"], t.keywords | map(attribute="label") | zip(t.keywords | map(attribute="count"))) }}
+  {% else %}<p class="meta">No story matched a keyword in this period.</p>{% endif %}
+</section>
+
+{% if t.topics %}
+<section class="card"><h2>Topics over time</h2>
+  <p class="meta">Stories per {{ "week" if t.weekly else "day" }}{% if t.period == "day" %}, up to the chosen day{% endif %}. Shaded: no counts.</p>
+  <div class="multiples">{% for name, slots in t.topics %}{{ topic_chart(name, slots, t.topic_ticks) }}{% endfor %}</div>
+  {% set ns = namespace(rows=[]) %}
+  {% for s in t.topics[0][1] %}{% set i = loop.index0 %}{% set row = namespace(cells=[s.label]) %}
+  {% for _, slots in t.topics %}{% set row.cells = row.cells + ["–" if slots[i].count is none else slots[i].count] %}{% endfor %}
+  {% set ns.rows = [row.cells] + ns.rows %}{% endfor %}
+  {{ table(["Week" if t.weekly else "Day"] + (t.topics | map(attribute=0) | list), ns.rows) }}
+</section>
+{% endif %}
+
+<div class="pair">
+<section class="card"><h2>Rising keywords</h2>
+  {% if t.rising is none %}<p class="meta">Needs two weeks of data.</p>
+  {% elif t.rising %}
+  <table><thead><tr><th scope="col">Keyword</th><th scope="col">Last 7 days</th><th scope="col">7 days before</th></tr></thead>
+  <tbody>{% for keyword, now, before in t.rising %}<tr><th scope="row">{{ keyword }}</th><td>{{ now }}</td><td>{{ before }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="meta">No keyword came up more than in the week before.</p>{% endif %}
+</section>
+
+<section class="card"><h2>Printed stories by publisher</h2>
+  {% if t.publishers %}
+  <table class="bars"><thead class="unseen"><tr><th scope="col">Publisher</th><th scope="col">Share</th><th scope="col">Stories</th></tr></thead>
+  <tbody>{% for b in t.publishers %}<tr><th scope="row">{{ b.label }}</th>
+    <td><svg width="100%" height="18" aria-hidden="true"><rect class="mark" width="{{ b.share }}%" height="18" rx="4"/></svg></td><td>{{ b.count }}</td></tr>{% endfor %}</tbody></table>
+  <p class="meta">A story covered by two publishers counts for both.</p>
+  {% else %}<p class="meta">Nothing was printed in this period.</p>{% endif %}
+</section>
+</div>
+
+<section class="card"><h2>Unused keywords</h2>
+  {% if t.unused_days == 0 %}<p class="meta">Nothing was counted in the last 30 days.</p>
+  {% elif t.unused %}
+  <p class="meta">No match in the last 30 days, with {{ t.unused_days }} {{ "day" if t.unused_days == 1 else "days" }} of data. You can change these in <a href="/settings">Settings</a>.</p>
+  <dl>{% for topic, words in t.unused %}<dt>{{ topic }}</dt><dd>{{ words | join(", ") }}</dd>{% endfor %}</dl>
+  {% else %}<p class="meta">Every keyword matched something in the last 30 days.</p>{% endif %}
+</section>
+<div id="tip" aria-hidden="true" hidden></div>
+{% endif %}
+{% endblock %}

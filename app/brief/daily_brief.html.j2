@@ -9,9 +9,12 @@
   body  { margin: 0; color: #000; font: 11pt/1.3 "Source Serif 4", "Liberation Serif", Georgia, serif; }
   h1, h2, h3, p { margin: 0; }
 
-  header { border-bottom: 2pt solid #000; padding-bottom: 1.5mm; }
+  header { display: table; width: 100%; border-bottom: 2pt solid #000; }
+  header > * { display: table-cell; vertical-align: bottom; padding-bottom: 1.5mm; }
   h1     { font-size: 22pt; line-height: 1.1; }
-  .date  { float: right; font-size: 11pt; padding-top: 3.6mm; }
+  .date  { width: 62mm; text-align: right; font-size: 11pt; }
+  .character { width: 18mm; padding-bottom: .6mm; }
+  .character img { display: block; width: 15mm; height: 15mm; }
 
   h2 { font: bold 10pt/1.2 "Liberation Sans", Arial, sans-serif;
        border-bottom: .5pt solid #000; padding-bottom: 1mm; margin: 4mm 0 2.2mm; }
@@ -47,8 +50,9 @@
 {% endmacro %}
 
 <header>
-  <span class="date">{{ today.strftime("%A, %B ") }}{{ today.day }}, {{ today.year }}</span>
+  {% if character %}<div class="character"><img src="{{ character }}" alt=""></div>{% endif %}
   <h1>{{ title }}</h1>
+  <div class="date">{{ today.strftime("%A, %B ") }}{{ today.day }}, {{ today.year }}</div>
 </header>
 
 {% if page.top %}

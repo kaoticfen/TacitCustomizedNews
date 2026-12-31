@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark">
 <title>{% block title %}{% endblock %} · {{ settings.title }}</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css">
-<script src="/static/app.js" defer></script>
+<link rel="stylesheet" href="/static/style.css?v={{ version }}">
+<script src="/static/app.js?v={{ version }}" defer></script>
 </head>
 <body>
 {% block body %}
@@ -15,6 +15,7 @@
   <a class="brand" href="/">{{ settings.title }}</a>
   <nav aria-label="Main">
     {% for name, href, label in [("today", "/", "Today"), ("archive", "/archive", "Archive"),
+                                 ("trends", "/trends", "Trends"),
                                  ("settings", "/settings", "Settings"), ("printers", "/printers", "Printers")] %}
     <a href="{{ href }}" {% if page == name and (name != "today" or is_today) %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}

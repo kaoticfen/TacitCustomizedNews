@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -18,12 +19,12 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import printers
+from app import printers, trends
 from app.auth import Auth, same_origin
 from app.brief import fetch, refine
 from app.pipeline import Busy, Pipeline
 from app.scheduler import Scheduler
-from app.settings import THEMES, Feed, Settings
+from app.settings import CHARACTERS, THEMES, Feed, Settings
 from app.store import DAY, Store
 
 log = logging.getLogger(__name__)
@@ -38,6 +39,10 @@ SECURITY_HEADERS = {
 
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.filters["longdate"] = lambda day: f"{(d := date.fromisoformat(day)):%A, %B} {d.day}, {d.year}"
+templates.env.filters["zip"] = zip
+# Part of the stylesheet and script addresses, so browsers fetch them again after an update.
+templates.env.globals["version"] = hashlib.sha256(b"".join(
+    (HERE / "static" / name).read_bytes() for name in ("style.css", "app.js"))).hexdigest()[:12]
 templates.env.filters["month"] = lambda day: f"{date.fromisoformat(day):%B %Y}"
 
 
@@ -92,8 +97,9 @@ def create_app(store: Store, password: str, run_scheduler: bool = True) -> FastA
         else:
             response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
-        if not path.startswith("/static/"):
-            response.headers["Cache-Control"] = "no-store"
+        # Static files may be kept, but must be checked for changes before each use.
+        response.headers["Cache-Control"] = (
+            "no-cache" if path.startswith("/static/") else "no-store")
         return response
 
     # Added last so it wraps guard(), which reads the session.
@@ -181,9 +187,16 @@ def create_app(store: Store, password: str, run_scheduler: bool = True) -> FastA
         q = q.strip()[:100]
         return page(request, "archive.html", reports=store.reports(q), q=q)
 
+    @app.get("/trends")
+    def trends_page(request: Request, period: str = "", day: str = "", scope: str = ""):
+        settings = store.settings()
+        return page(request, "trends.html", periods=trends.PERIODS, trends=trends.build(
+            store, settings, datetime.now(settings.zone).date(), period, day, scope))
+
     @app.get("/settings")
     def settings_page(request: Request):
         return page(request, "settings.html", zones=sorted(available_timezones()),
+                    characters=CHARACTERS,
                     printers=store.printers(), has_key=bool(os.environ.get("ANTHROPIC_API_KEY")),
                     llm_on=refine.available(store.settings()))
 

@@ -26,6 +26,7 @@ class Story:
     headline: str = ""
     text: str = ""
     topics: list[str] = field(default_factory=list)
+    keywords: list[str] = field(default_factory=list)   # those that matched, for Trends
 
     @property
     def lead(self) -> Item:
@@ -47,6 +48,7 @@ class Page:
     briefs: list[Story]
     long_read: Story | None
     failed: list[str] = field(default_factory=list)
+    found: list[Story] = field(default_factory=list)    # everything ranked, printed or not
 
     def sections(self) -> list[tuple[str, Story]]:
         return ([("top", s) for s in self.top] + [("brief", s) for s in self.briefs]

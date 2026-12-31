@@ -14,6 +14,7 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Phrase = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 THEMES = ("dark", "monokai", "cyberpunk")
+CHARACTERS = ("shiba", "cat", "bunny")      # drawings in app/static/characters
 
 
 def is_web_url(url: str) -> bool:
@@ -102,6 +103,8 @@ def default_timezone() -> str:
 
 class Settings(Model):
     title: Name = "Daily Brief"
+    character_enabled: bool = True      # a small drawing beside the printed title
+    character: Literal["shiba", "cat", "bunny"] = "shiba"
     theme: Literal["dark", "monokai", "cyberpunk"] = "dark"
 
     feeds: list[Feed] = Field(default_factory=default_feeds, min_length=1, max_length=60)

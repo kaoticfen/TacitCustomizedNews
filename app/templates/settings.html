@@ -32,6 +32,18 @@
 <form id="settings">
   <input type="hidden" name="theme" value="{{ theme }}">
 
+  <section class="card"><h2>Report</h2>
+    <div class="masthead">
+      <img id="character" src="/static/characters/{{ settings.character }}.svg" alt="Preview of the character" width="96" height="96" {% if not settings.character_enabled %}hidden{% endif %}>
+      <div class="grid">
+        <label>Title<input name="title" value="{{ settings.title }}" maxlength="80" required></label>
+        <label>Character<select name="character">{% for c in characters %}<option value="{{ c }}" {% if c == settings.character %}selected{% endif %}>{{ c | capitalize }}</option>{% endfor %}</select></label>
+        {{ check("character_enabled", "Print the character") }}
+      </div>
+    </div>
+    <p class="meta">The title is printed at the top of each report and shown at the top of this site.</p>
+  </section>
+
   <section class="card"><h2>Schedule</h2>
     <div class="grid">
       {{ check("schedule_enabled", "Build automatically") }}
@@ -60,9 +72,8 @@
     <button type="button" data-add="feed">Add feed</button>
   </section>
 
-  <section class="card"><h2>Page</h2>
+  <section class="card"><h2>Page layout</h2>
     <div class="grid">
-      <label>Title<input name="title" value="{{ settings.title }}" maxlength="80" required></label>
       <label>Paper<select name="paper">{% for p in ["Letter", "A4"] %}<option {% if p == settings.paper %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
       <label>Printer<select name="printer"><option value="">None</option>{% for p in printers %}<option {% if p.name == settings.printer %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
       {{ number("top_count", "Top stories", 0, 6) }}

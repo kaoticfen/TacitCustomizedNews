@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import logging
 import re
 from datetime import date
@@ -15,6 +16,7 @@ from app.settings import Settings
 
 log = logging.getLogger(__name__)
 TEMPLATE = "daily_brief.html.j2"
+CHARACTERS = Path(__file__).parents[1] / "static" / "characters"
 
 
 def trim(text: str, limit: int) -> str:
@@ -33,6 +35,14 @@ def qr(url: str) -> str:
     return segno.make(url, error="m", micro=False).svg_data_uri(border=2, omitsize=True)
 
 
+def character(settings: Settings) -> str:
+    """The drawing for the header as a data address, or nothing when it is off."""
+    if not settings.character_enabled:
+        return ""
+    drawing = (CHARACTERS / f"{settings.character}.svg").read_bytes()
+    return "data:image/svg+xml;base64," + base64.b64encode(drawing).decode()
+
+
 ENV = Environment(loader=FileSystemLoader(Path(__file__).parent), autoescape=True)
 ENV.filters.update(trim=trim, qr=qr)
 
@@ -49,7 +59,7 @@ def render(page: Page, settings: Settings, today: date) -> bytes:
         markup = template.render(
             page=page, title=settings.title, paper=settings.paper, today=today,
             top_words=settings.top_words, brief_words=settings.brief_words,
-            long_words=settings.long_read_words,
+            long_words=settings.long_read_words, character=character(settings),
         )
         document = HTML(string=markup).render()
         if len(document.pages) == 1:

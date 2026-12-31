@@ -23,13 +23,22 @@ class BuildError(Exception):
     pass
 
 
+def seen_rows(page: Page) -> list[dict]:
+    """What Trends counts: every story found, marked if it was printed."""
+    printed = {i.url for _, story in page.sections() for i in story.items}
+    return [{
+        "links": (links := [i.url for i in s.items]), "keywords": s.keywords,
+        "topics": s.topics, "publishers": s.publishers, "printed": not printed.isdisjoint(links),
+    } for s in page.found]
+
+
 def make_page(settings: Settings, skip_links: set[str]) -> tuple[Page, str]:
     """Fetch, rank and choose. Returns the page and a note for the reader, often empty."""
     items, failed = fetch.fetch_all(settings)
     stories = rank.rank(rank.group([i for i in items if i.url not in skip_links]), settings)
     if not stories:
         raise BuildError("Every feed failed or had nothing new.")
-    note = ""
+    found, note = stories, ""
     if refine.available(settings):
         try:
             stories = refine.refine(stories, settings)
@@ -37,6 +46,7 @@ def make_page(settings: Settings, skip_links: set[str]) -> tuple[Page, str]:
             log.warning("Claude step failed, using keyword ranking: %s", error)
             note = f"The Claude step failed, so keyword ranking was used ({type(error).__name__})."
     page = rank.choose(stories, failed, settings)
+    page.found = found
     if not page.sections():
         raise BuildError("No stories matched. Add topics or allow more off-topic stories.")
     return page, note
@@ -87,6 +97,10 @@ class Pipeline:
             printers.cancel(old["print_job"])
         self.store.save_report(today.isoformat(), now.isoformat(timespec="seconds"),
                                settings.title, stories, page.failed, note, pdf)
+        try:
+            self.store.save_seen(today.isoformat(), seen_rows(page))
+        except Exception:       # charts are not worth losing the brief over
+            log.exception("Could not save the counts for Trends")
         self._set_error("")
         log.info("Built the brief for %s with %d stories", today, len(stories))
         return today.isoformat()
